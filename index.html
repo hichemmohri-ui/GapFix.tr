@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GapFix — Dağınık boşlukları temiz, rezerve edilebilir bloklara dönüştürün</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bone:#F4F7FB;
+    --bone-deep:#E7EEF7;
+    --ink:#16202B;
+    --ink-soft:#5A6B7D;
+    --clay:#3B82F6;
+    --clay-deep:#1D4ED8;
+    --sage:#14B8A6;
+    --line:#D7E2F0;
+    --card:#FFFFFF;
+    --shadow:0 1px 2px rgba(22,32,43,.05),0 12px 40px -12px rgba(22,32,43,.16);
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bone);
+    color:var(--ink);
+    font-family:'Hanken Grotesk',sans-serif;
+    font-size:17px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(900px 500px at 85% -5%, rgba(59,130,246,.12), transparent 60%),
+      radial-gradient(700px 600px at -10% 30%, rgba(20,184,166,.10), transparent 55%);
+  }
+  .wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:0 22px}
+  h1,h2,h3{font-family:'Fraunces',serif;font-weight:560;line-height:1.05;letter-spacing:-.02em}
+  .hero-accent-red{color:var(--clay)}
+  .hero-accent-green{color:var(--sage)}
+  .serif-em{font-style:italic;font-weight:480;color:var(--clay)}
+  .eyebrow{
+    display:block;
+    font-size:13px;
+    font-weight:800;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:#7a7a7a;
+    margin-bottom:8px;
+  }
+
+  header{padding:20px 0 4px;position:relative;z-index:2}
+  .bar{display:flex;align-items:center;justify-content:space-between}
+  .logo{font-family:'Fraunces',serif;font-weight:600;font-size:25px;letter-spacing:-.02em}
+  .logo b{color:var(--clay)}
+  .pill{
+    font-size:12px;font-weight:600;letter-spacing:.02em;
+    background:var(--bone-deep);border:1px solid var(--line);color:var(--ink-soft);
+    padding:7px 13px;border-radius:999px;white-space:nowrap;
+  }
+
+  .hero{padding:46px 0 34px;display:grid;grid-template-columns:1.05fr .95fr;gap:50px;align-items:center}
+  .hero-offer-wrap{grid-column:1 / -1;display:flex;justify-content:center;margin-top:22px}
+  .hero-offer{width:min(100%,560px)}
+  .hero-copy{max-width:560px}
+  .hero h1{font-size:clamp(38px,6.4vw,62px);margin:16px 0 0}
+  .mini-banner{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    background:#EEF5FF;
+    border:1px solid #CFE0FF;
+    color:#1D4ED8;
+    padding:6px 12px;
+    border-radius:999px;
+    font-weight:600;
+    font-size:13px;
+    line-height:1.3;
+    margin-bottom:16px;
+    box-shadow:none;
+  }
+  .mini-banner strong{color:var(--clay)}
+  .hero-trust{font-size:22px;font-weight:700;color:var(--sage);display:block;line-height:1.2;margin-bottom:14px}
+  .hero-kicker{display:block;font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);margin-bottom:8px}
+  .hero-bullets{list-style:none;margin:22px 0 0;padding:0;display:flex;flex-direction:column;gap:12px;max-width:34em}
+  .hero-bullets li{position:relative;padding-left:30px;color:var(--sage);font-weight:600;font-size:20px;line-height:1.5}
+  .hero-bullets li::before{content:"→";position:absolute;left:0;top:0;color:var(--sage);font-size:20px;line-height:1.2;font-weight:700}
+  .btn{
+    font-family:'Hanken Grotesk',sans-serif;font-size:17px;font-weight:600;
+    border:none;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:9px;
+    padding:16px 26px;border-radius:13px;transition:transform .15s ease,box-shadow .2s ease;
+  }
+  .btn-ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);padding:15px 22px}
+  .btn-ghost:hover{border-color:var(--ink-soft)}
+  .micro{margin-top:14px;font-size:14px;color:#cdbfae;display:block;text-align:center}
+
+  .demo{display:flex;justify-content:center}
+  .demo-flow{
+    display:grid;
+    grid-template-columns:260px 34px 288px;
+    gap:18px;
+    align-items:center;
+  }
+  .flow-arrow{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:28px;
+    color:var(--clay);
+    font-weight:700;
+    opacity:0;
+    transform:translateX(-6px);
+    animation:arrowIn .5s 1.2s forwards;
+  }
+  @keyframes arrowIn{to{opacity:1;transform:translateX(0)}}
+
+  .calendar-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:24px;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+    min-height:470px;
+  }
+  .cal-head{
+    padding:18px 18px 14px;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(to bottom, #fffdf9, #faf4ec);
+  }
+  .cal-title{font-family:'Fraunces',serif;font-size:22px;line-height:1.1}
+  .cal-sub{font-size:13px;color:var(--ink-soft);margin-top:5px}
+  .slots{padding:16px;display:flex;flex-direction:column;gap:12px}
+  .slot{border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;background:#fff;position:relative}
+  .slot-time{font-weight:700;font-size:15px}
+  .slot-service{font-size:13px;color:var(--ink-soft);margin-top:2px}
+  .slot-badge{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;font-weight:700;border-radius:999px;padding:6px 10px}
+  .slot-badge.ok{background:rgba(110,124,95,.12);color:var(--sage)}
+  .slot-badge.gap{background:#f8e6d8;color:var(--clay-deep)}
+  .slot-badge.move{background:rgba(110,124,95,.14);color:var(--sage);opacity:0;transform:translateY(6px);animation:moveIn .45s 5.2s forwards}
+  .live-slot{border-color:#efc8b0;background:#fff8f4;overflow:hidden}
+  .live-slot::after{content:"";position:absolute;inset:0;background:rgba(110,124,95,.10);opacity:0;animation:slotBookedBg .6s 5.0s forwards}
+  .clean-block{border-color:#d8d1c3;background:#f8f5ef}
+  .clean-block .slot-badge{opacity:0;animation:gapFade .5s 4.6s forwards}
+  @keyframes slotBookedBg{to{opacity:1}}
+  @keyframes moveIn{to{opacity:1;transform:translateY(0)}}
+  @keyframes gapFade{to{opacity:.25}}
+
+  .phone{
+    width:288px;background:#15110d;border-radius:42px;padding:13px;
+    margin-top:18px;
+    box-shadow:0 30px 70px -20px rgba(34,28,22,.5),inset 0 0 0 2px #2c241c;
+  }
+  .screen{background:#ECE7DF;border-radius:31px;overflow:hidden;height:auto;min-height:470px;display:flex;flex-direction:column}
+  .screen-top{background:var(--card);padding:16px 16px 12px;border-bottom:1px solid var(--line)}
+  .screen-top .who{font-weight:700;font-size:15px}
+  .screen-top .stat{font-size:12px;color:var(--sage);font-weight:600;display:flex;align-items:center;gap:6px;margin-top:3px}
+  .screen-top .stat::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--sage)}
+  .thread{padding:18px 14px;display:flex;flex-direction:column;gap:11px;flex:1;overflow:hidden}
+  .msg{max-width:86%;padding:11px 14px;border-radius:17px;font-size:14px;line-height:1.4;opacity:0;transform:translateY(8px) scale(.97);animation:pop .5s forwards}
+  .msg .lbl{display:block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px;opacity:.6}
+  .alert{align-self:center;max-width:92%;background:#fbe9d9;color:var(--clay-deep);border:1px solid #f1cdb0;text-align:center;font-weight:600;border-radius:13px}
+  .out{align-self:flex-end;background:var(--sage);color:#fff;border-bottom-right-radius:5px}
+  .in{align-self:flex-start;background:var(--card);color:var(--ink);border:1px solid var(--line);border-bottom-left-radius:5px}
+  .booked{align-self:center;max-width:92%;background:var(--sage);color:#fff;text-align:center;font-weight:700;border-radius:13px}
+  .m1{animation-delay:1.0s}.m2{animation-delay:1.9s}.m3{animation-delay:2.8s}.m4{animation-delay:4.0s}.m5{animation-delay:5.2s}
+  @keyframes pop{to{opacity:1;transform:translateY(0) scale(1)}}
+
+  section{padding:64px 0;position:relative}
+  .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+  .section-head{max-width:none;margin:0 auto 18px;text-align:center;background:none !important;border:none !important;box-shadow:none !important;padding:0}
+  .section-head .eyebrow{font-size:22px;letter-spacing:.18em;margin-bottom:10px}
+  .section-head h2{font-size:clamp(18px,2.8vw,28px);line-height:1.15}
+  h2{font-size:clamp(24px,4.2vw,36px);margin:0}
+
+  .band{background:var(--ink);color:var(--bone);border-radius:26px;padding:48px 34px;text-align:center}
+  .band .big{font-family:'Fraunces',serif;font-size:clamp(40px,8vw,68px);color:#fff;line-height:1}
+  .band .big .serif-em{color:#93C5FD}
+  .band p{color:#cdbfae;margin-top:16px;font-size:18px;max-width:42em;margin-left:auto;margin-right:auto}
+
+  .steps-flow{display:grid;grid-template-columns:repeat(4,1fr);gap:26px;align-items:start;margin-top:44px;position:relative}
+  .step-flow{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px 22px 28px;box-shadow:var(--shadow);min-height:430px;position:relative;text-align:center}
+  .step-chip{display:inline-flex;align-items:center;justify-content:center;background:var(--sage);color:#f3efe6;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+  .step-icon{width:116px;height:116px;border-radius:50%;background:var(--bone-deep);margin:42px auto 28px;display:flex;align-items:center;justify-content:center}
+  .step-icon svg{width:58px;height:58px;stroke:var(--sage);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .step-flow h3{font-size:28px;margin-bottom:18px}
+  .step-flow p,.step-flow li{color:var(--ink-soft);font-size:15.5px;line-height:1.6}
+  .step-flow ul{margin:10px auto 0;max-width:220px;text-align:left;padding-left:18px}
+  .step-arrow{position:absolute;top:50%;right:-20px;transform:translateY(-50%);font-size:44px;color:var(--sage);font-weight:700;line-height:1}
+  .step-flow:last-child .step-arrow{display:none}
+
+  .offer{background:var(--ink);color:var(--bone);border-radius:26px;padding:84px 34px 48px;text-align:center;max-width:560px;margin:0 auto;position:relative;overflow:visible}
+  .offer .price{font-family:'Fraunces',serif;font-size:64px;color:#fff;line-height:1}
+  .offer .price small{font-size:18px;color:#cdbfae;font-weight:400}
+  .offer .was{color:#cdbfae;text-decoration:line-through;font-size:16px;margin-top:6px}
+  .offer-callout{position:absolute;top:-22px;left:18px;background:var(--clay-deep);color:#fff;font-weight:800;font-size:21px;line-height:1.15;padding:14px 18px;border-radius:14px;max-width:320px;text-align:center;box-shadow:0 12px 28px -12px rgba(29,78,216,.45);transform:rotate(-8deg);z-index:2}
+  .offer ul{list-style:none;margin:24px auto 28px;max-width:330px;text-align:left}
+  .offer li{padding:9px 0;color:#e7dccb;font-size:15.5px;display:flex;gap:11px;align-items:flex-start}
+  .offer li::before{content:"✓";color:#E9A07E;font-weight:700}
+  .offer .btn-ghost{width:100%;justify-content:center;font-size:18px}
+  .hero-offer .btn-ghost{background:var(--sage);color:#fff;border:none;box-shadow:0 8px 22px -8px rgba(110,124,95,.7)}
+  .hero-offer .btn-ghost:hover{transform:translateY(-2px);box-shadow:0 14px 30px -10px rgba(110,124,95,.8)}
+  .callout-cash{color:#BFDBFE;text-shadow:0 1px 0 rgba(0,0,0,.18)}
+
+  .notify{margin-top:18px}
+  .notify-sep{display:flex;align-items:center;gap:12px;color:#9b8f7e;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin:18px 0 14px}
+  .notify-sep::before,.notify-sep::after{content:"";height:1px;flex:1;background:rgba(231,220,203,.18)}
+  .notify-label{color:#cdbfae;font-size:14.5px;margin-bottom:12px;text-align:center}
+  .notify-form{display:flex;gap:9px}
+  .notify-input{
+    flex:1;min-width:0;
+    font-family:'Hanken Grotesk',sans-serif;font-size:15.5px;color:var(--ink);
+    background:#fffaf2;border:1px solid #cdbfae;border-radius:12px;padding:13px 15px;outline:none;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .notify-input::placeholder{color:#9b8f7e}
+  .notify-input:focus{border-color:var(--sage);box-shadow:0 0 0 3px rgba(110,124,95,.3)}
+  .notify-btn{
+    font-family:'Hanken Grotesk',sans-serif;font-size:15.5px;font-weight:700;cursor:pointer;
+    border:none;background:#BFDBFE;color:#0F172A;border-radius:12px;padding:13px 18px;white-space:nowrap;
+    transition:transform .15s ease, box-shadow .2s ease;
+  }
+  .notify-btn:hover{transform:translateY(-1px);box-shadow:0 10px 24px -10px rgba(59,130,246,.28)}
+  .notify-error{color:#DC2626;font-size:13.5px;margin-top:9px;text-align:center}
+  .notify-done{color:#99F6E4;font-size:15px;font-weight:600;margin-top:6px;text-align:center;line-height:1.5}
+  @media(max-width:480px){.notify-form{flex-direction:column}.notify-btn{width:100%}}
+
+  .faq-head{max-width:980px;margin:0 auto 18px;text-align:center;background:none;border:none;box-shadow:none;padding:0 18px}
+  .faq-head .eyebrow{display:inline-block;margin-bottom:0;font-size:clamp(22px,2.4vw,32px);letter-spacing:.16em;text-transform:uppercase;color:var(--clay);font-weight:700}
+  .faq{max-width:980px;margin:0 auto;padding:0 18px;background:none;border:none;box-shadow:none}
+  details{background:rgba(255,252,247,.62);border:1px solid var(--line);border-radius:22px;margin-bottom:18px;padding:0;overflow:hidden;cursor:pointer;box-shadow:0 8px 24px -20px rgba(34,28,22,.14);transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease}
+  details:hover{transform:translateY(-1px);box-shadow:0 14px 32px -22px rgba(34,28,22,.18);border-color:#BFD1E6}
+  details[open]{background:#fffaf3;border-color:#BFD1E6}
+  summary{font-family:'Fraunces',serif;font-size:clamp(24px,2.45vw,34px);font-weight:560;line-height:1.22;list-style:none;display:flex;align-items:flex-start;gap:18px;padding:26px 28px;cursor:pointer}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"+";flex:0 0 42px;width:42px;height:42px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid #BFD1E6;color:var(--clay);font-size:30px;line-height:1;margin-top:1px;transition:transform .2s ease, background .2s ease}
+  details[open] summary::before{transform:rotate(45deg);background:var(--bone-deep)}
+  details p{color:var(--ink-soft);margin:0;font-size:20px;line-height:1.72;padding:0 28px 28px 88px;max-width:54rem}
+
+  footer{padding:40px 0 130px;text-align:center;color:var(--ink-soft);font-size:14px}
+  footer .logo{font-size:18px;margin-bottom:8px}
+
+  @media(max-width:860px){
+    .faq-head{padding:0 14px;margin-bottom:18px}
+    .faq{padding:0 14px}
+    .faq-head .eyebrow{font-size:clamp(18px,5vw,24px)}
+    summary{font-size:clamp(21px,6vw,28px);padding:22px 18px;gap:14px}
+    summary::before{width:34px;height:34px;flex-basis:34px;font-size:24px}
+    details p{padding:0 18px 22px 66px;font-size:18px}
+    .offer-callout{top:-14px;left:12px;font-size:17px;padding:12px 14px;max-width:245px}
+    .steps-flow{grid-template-columns:1fr;gap:18px}
+    .step-flow{min-height:auto}
+    .step-arrow{display:none}
+    .hero-bullets{margin-left:auto;margin-right:auto;text-align:left}
+    .hero-offer-wrap{margin-top:8px}
+    .hero{grid-template-columns:1fr;gap:34px;padding-top:28px}
+    .hero-copy{max-width:none;text-align:center;margin:0 auto}
+    .hero-kicker{margin-bottom:10px}
+    .pill{display:none}
+    section{padding:46px 0}
+    footer{padding-bottom:80px}
+    .demo-flow{display:flex;flex-direction:column;align-items:center;gap:24px}
+    .flow-arrow{display:none}
+    .calendar-card{width:100%;max-width:340px}
+    .phone{width:100%;max-width:340px}
+  }
+  @media(prefers-reduced-motion:reduce){.msg{animation:none;opacity:1;transform:none}.reveal{transition:none;opacity:1;transform:none}}
+
+  /* ===== Launchable split-screen demo ===== */
+  .dm-launch{
+    margin-top:26px;font-family:'Hanken Grotesk',sans-serif;font-size:17px;font-weight:700;
+    cursor:pointer;border:none;display:inline-flex;align-items:center;gap:10px;
+    padding:15px 24px;border-radius:13px;color:#fff;background:var(--sage);
+    box-shadow:0 10px 26px -10px rgba(110,124,95,.75);
+    transition:transform .15s ease,box-shadow .2s ease;
+  }
+  .dm-launch:hover{transform:translateY(-2px);box-shadow:0 16px 34px -12px rgba(110,124,95,.85)}
+  .dm-launch .dot{width:9px;height:9px;border-radius:50%;background:#cdeac0;box-shadow:0 0 0 0 rgba(205,234,192,.7);animation:dmPulse 1.8s infinite}
+  @keyframes dmPulse{0%{box-shadow:0 0 0 0 rgba(205,234,192,.7)}70%{box-shadow:0 0 0 8px rgba(205,234,192,0)}100%{box-shadow:0 0 0 0 rgba(205,234,192,0)}}
+  .demo{cursor:zoom-in}
+
+  .dm-overlay{
+    position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+    padding:20px;background:rgba(20,16,12,.55);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
+  }
+  .dm-overlay.open{display:flex;animation:dmFade .25s ease}
+  @keyframes dmFade{from{opacity:0}to{opacity:1}}
+  .dm-panel{
+    width:min(1000px,100%);max-height:92vh;background:var(--bone);border:1px solid var(--line);
+    border-radius:24px;box-shadow:0 40px 90px -24px rgba(20,16,12,.6);
+    display:flex;flex-direction:column;overflow:hidden;animation:dmRise .3s cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes dmRise{from{transform:translateY(18px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+  .dm-head{
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+    padding:16px 20px;border-bottom:1px solid var(--line);
+    background:linear-gradient(to bottom,#fffdf9,#faf4ec);
+  }
+  .dm-head .who{font-family:'Fraunces',serif;font-size:20px;font-weight:600}
+  .dm-head .who b{color:var(--clay)}
+  .dm-head .sub{font-size:12.5px;color:var(--sage);font-weight:600;display:flex;align-items:center;gap:7px}
+  .dm-head .sub::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--sage)}
+  .dm-close{
+    border:1px solid var(--line);background:#fff;border-radius:11px;width:38px;height:38px;flex:0 0 38px;
+    font-size:20px;line-height:1;color:var(--ink-soft);cursor:pointer;transition:.15s;
+  }
+  .dm-close:hover{border-color:var(--ink-soft);color:var(--ink)}
+
+  .dm-body{
+    display:grid;grid-template-columns:1.05fr .95fr;gap:0;overflow:auto;
+  }
+  .dm-cal{padding:20px;border-right:1px solid var(--line);background:var(--card)}
+  .dm-cal-title{font-family:'Fraunces',serif;font-size:18px}
+  .dm-cal-sub{font-size:12.5px;color:var(--ink-soft);margin-top:3px;margin-bottom:14px}
+  .dm-slots{display:flex;flex-direction:column;gap:10px}
+  .dm-slot{
+    border:1px solid var(--line);border-radius:14px;padding:12px 13px;background:#fff;position:relative;
+    transition:max-height .5s ease,opacity .4s ease,margin .4s ease,padding .4s ease,border-color .3s ease,background .3s ease,transform .4s ease;
+    max-height:120px;overflow:hidden;
+  }
+  .dm-slot .t{font-weight:700;font-size:14.5px}
+  .dm-slot .s{font-size:12.5px;color:var(--ink-soft);margin-top:2px}
+  .dm-badge{display:inline-flex;align-items:center;gap:5px;margin-top:9px;font-size:11.5px;font-weight:700;border-radius:999px;padding:5px 9px}
+  .dm-badge.ok{background:rgba(110,124,95,.13);color:var(--sage)}
+  .dm-badge.gap{background:#f8e6d8;color:var(--clay-deep)}
+  .dm-badge.move{background:rgba(110,124,95,.16);color:var(--sage)}
+  .dm-badge.flex{background:#fff1e4;color:#a23f23;border:1px solid #f1cdb0}
+  .dm-slot.is-gap{border-color:#efc8b0;background:#fff8f4}
+  .dm-cal[data-state="scanning"] .dm-slot.is-gap::after,
+  .dm-cal[data-state="found"] .dm-slot.is-gap{box-shadow:0 0 0 2px rgba(194,84,52,.28) inset}
+  .dm-cal[data-state="scanning"] .dm-slot.is-gap{animation:dmScan 1s ease-in-out infinite}
+  @keyframes dmScan{0%,100%{box-shadow:0 0 0 2px rgba(194,84,52,.18) inset}50%{box-shadow:0 0 0 3px rgba(194,84,52,.5) inset}}
+  .dm-slot.flexible{border-color:#f1cdb0;background:#fffaf4}
+  .dm-cal[data-state="clean"] .dm-slot.is-gap{max-height:0;opacity:0;margin-top:-10px;padding-top:0;padding-bottom:0;border-width:0}
+  .dm-slot.clean-open{max-height:0;opacity:0;padding-top:0;padding-bottom:0;border-width:0;border-color:var(--sage);background:#f3f6ee}
+  .dm-cal[data-state="clean"] .dm-slot.clean-open{max-height:120px;opacity:1;padding:13px;border-width:1px;border-style:dashed}
+  .dm-cal[data-state="clean"] .dm-slot.moved{transform:none;border-color:#cfe0c4;background:#f6faf2}
+
+  .dm-console{display:flex;flex-direction:column;background:#ECE7DF;min-height:0}
+  .dm-thread{padding:18px 16px;display:flex;flex-direction:column;gap:11px;flex:1;overflow:auto;min-height:240px}
+  .dm-msg{max-width:88%;padding:11px 14px;border-radius:16px;font-size:13.5px;line-height:1.45;
+    animation:dmPop .4s ease both}
+  @keyframes dmPop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+  .dm-msg .lbl{display:block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px;opacity:.6}
+  .dm-msg.sys{align-self:center;max-width:94%;background:#fbe9d9;color:var(--clay-deep);border:1px solid #f1cdb0;text-align:center;font-weight:600;border-radius:12px}
+  .dm-msg.out{align-self:flex-end;background:var(--sage);color:#fff;border-bottom-right-radius:5px}
+  .dm-msg.in{align-self:flex-start;background:var(--card);color:var(--ink);border:1px solid var(--line);border-bottom-left-radius:5px}
+  .dm-msg.booked{align-self:center;max-width:94%;background:var(--sage);color:#fff;text-align:center;font-weight:700;border-radius:12px}
+  .dm-recovered{
+    border-top:1px solid rgba(34,28,22,.08);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;
+    background:#f4efe6;
+  }
+  .dm-recovered .lab{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-soft)}
+  .dm-recovered .val{font-family:'Fraunces',serif;font-size:24px;color:var(--sage);transition:color .3s}
+  .dm-recovered.live .val{color:var(--clay)}
+
+  .dm-foot{
+    display:flex;align-items:center;gap:16px;padding:14px 20px;border-top:1px solid var(--line);
+    background:linear-gradient(to top,#fffdf9,#faf4ec);flex-wrap:wrap;
+  }
+  .dm-steps{display:flex;align-items:center;gap:8px;flex:1;min-width:160px}
+  .dm-dot{width:9px;height:9px;border-radius:50%;background:#d8cbb8;cursor:pointer;transition:.2s;flex:0 0 auto}
+  .dm-dot.active{background:var(--clay);transform:scale(1.25)}
+  .dm-dot.done{background:var(--sage)}
+  .dm-steplabel{font-size:13px;font-weight:600;color:var(--ink-soft);margin-left:6px;white-space:nowrap}
+  .dm-ctrls{display:flex;align-items:center;gap:8px}
+  .dm-btn{
+    font-family:'Hanken Grotesk',sans-serif;font-weight:700;font-size:14px;cursor:pointer;
+    border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:11px;padding:10px 14px;
+    display:inline-flex;align-items:center;gap:7px;transition:.15s;
+  }
+  .dm-btn:hover{border-color:var(--ink-soft)}
+  .dm-btn:disabled{opacity:.4;cursor:default}
+  .dm-btn.primary{background:var(--sage);color:#fff;border-color:var(--sage)}
+  .dm-btn.primary:hover{background:#5f6c52}
+  .dm-btn.icon{padding:10px 12px}
+
+  @media(max-width:760px){
+    .dm-body{grid-template-columns:1fr}
+    .dm-cal{border-right:none;border-bottom:1px solid var(--line)}
+    .dm-panel{max-height:94vh}
+    .dm-steplabel{display:none}
+    .dm-foot{gap:10px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .dm-slot,.dm-msg,.dm-overlay.open,.dm-panel{animation:none!important;transition:none!important}
+    .gcal-appt{animation:none!important;top:var(--t2)}
+    .gcal-open,.gcal-foot{animation:none!important;opacity:1;transform:none}
+    .gcal-scan{display:none}
+    .gcal-chip.warn{animation:none!important;opacity:0}
+    .gcal-chip.ok{animation:none!important;opacity:1;transform:none}
+  }
+
+  .hero-sub{font-size:19px;line-height:1.55;color:var(--ink-soft);margin-top:16px;max-width:31em}
+  .hero-sub b{color:var(--ink);font-weight:700}
+  .hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px;align-items:center}
+  .cta-primary{
+    font-family:'Hanken Grotesk',sans-serif;font-size:17px;font-weight:700;cursor:pointer;border:none;
+    display:inline-flex;align-items:center;gap:9px;padding:16px 26px;border-radius:13px;color:#fff;background:var(--clay);
+    box-shadow:0 12px 28px -10px rgba(59,130,246,.38);transition:transform .15s ease,box-shadow .2s ease;
+  }
+  .cta-primary:hover{transform:translateY(-2px);box-shadow:0 18px 40px -12px rgba(59,130,246,.52)}
+  .hero-cta .dm-launch{margin-top:0;background:transparent;color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+  .hero-cta .dm-launch:hover{border-color:var(--ink-soft);transform:translateY(-1px);box-shadow:none}
+  .hero-cta .dm-launch .dot{background:var(--sage)}
+  .cta-note{font-size:14px;color:var(--ink-soft);margin-top:16px;display:flex;align-items:flex-start;gap:8px;max-width:32em}
+  .cta-note b{color:var(--clay-deep)}
+
+  .closing{background:var(--ink);color:var(--bone);border-radius:26px;padding:56px 34px;text-align:center}
+  .closing h2{font-family:'Fraunces',serif;color:#fff;font-size:clamp(28px,5vw,46px);line-height:1.06}
+  .closing p{color:#cdbfae;margin:16px auto 28px;max-width:40em;font-size:17px;line-height:1.6}
+  .closing .cta-primary{background:#BFDBFE;color:#0F172A;box-shadow:0 16px 34px -12px rgba(233,160,126,.55)}
+  .closing .cta-primary:hover{box-shadow:0 22px 44px -14px rgba(233,160,126,.7)}
+  .closing .scarce{display:block;margin-top:18px;color:#b6a892;font-size:13.5px;letter-spacing:.03em}
+
+  .offer-trust{margin-top:14px;font-size:13px;color:#b6a892;display:flex;align-items:center;justify-content:center;gap:7px}
+
+  .dm-cta{margin:0 16px 16px;display:none}
+  .dm-cta button{
+    width:100%;font-family:'Hanken Grotesk',sans-serif;font-weight:700;font-size:15px;cursor:pointer;border:none;
+    background:var(--clay);color:#fff;border-radius:12px;padding:13px;
+    box-shadow:0 10px 24px -10px rgba(194,84,52,.6);transition:transform .15s ease;
+  }
+  .dm-cta button:hover{transform:translateY(-1px)}
+  .dm-cta.show{display:block;animation:dmPop .45s ease both}
+
+  .demo .demo-flow{display:flex;justify-content:center}
+  .gcal{
+    position:relative;width:100%;max-width:520px;background:#fff;border:1px solid var(--line);
+    border-radius:18px;box-shadow:var(--shadow);padding:14px 14px 16px;overflow:hidden;
+  }
+  .gcal-status{position:absolute;top:13px;right:14px;display:inline-grid;z-index:3}
+  .gcal-chip{
+    grid-column:1;grid-row:1;justify-self:end;display:inline-flex;align-items:center;gap:5px;
+    padding:5px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;
+  }
+  .gcal-chip.warn{background:#DBEAFE;color:var(--clay-deep);animation:gcChipOut .45s 3.0s forwards}
+  .gcal-chip.ok{background:rgba(110,124,95,.15);color:var(--sage);opacity:0;transform:translateY(4px);animation:gcChipIn .45s 3.2s forwards}
+  @keyframes gcChipOut{to{opacity:0;transform:translateY(-4px)}}
+  @keyframes gcChipIn{to{opacity:1;transform:translateY(0)}}
+
+  .gcal-tz{font-size:10px;font-weight:600;color:#a99c8a;height:18px;display:flex;align-items:center;padding-left:2px}
+  .gcal-head{display:grid;grid-template-columns:34px repeat(5,1fr);margin-bottom:4px}
+  .gcal-head>div{text-align:center}
+  .gcal-dayhead{font-size:11px;color:var(--ink-soft);line-height:1.1;padding-bottom:4px}
+  .gcal-dayhead b{display:block;font-weight:700;color:var(--ink);font-size:12px}
+  .gcal-dayhead span{font-size:13px;font-weight:600}
+
+  .gcal-body{display:grid;grid-template-columns:34px repeat(5,1fr);position:relative;height:328px}
+  .gcal-times{position:relative}
+  .gcal-times span{position:absolute;right:6px;font-size:9.5px;color:#a99c8a;transform:translateY(-5px)}
+  .gcal-col{position:relative;border-left:1px solid #eee5d6;
+    background-image:repeating-linear-gradient(180deg,transparent 0 39px,#f0e8da 39px 40px)}
+  .gcal-col:last-child{border-right:1px solid #eee5d6}
+
+  .gcal-appt{
+    position:absolute;left:3px;right:3px;top:var(--t1);height:var(--h);border-radius:5px;
+    background:#60A5FA;color:#fff;border-left:3px solid #2563EB;overflow:hidden;
+    padding:3px 5px;font-size:9px;font-weight:600;line-height:1.15;
+    box-shadow:0 1px 3px rgba(37,99,235,.22);
+    animation:gcSlide .8s var(--d,2s) cubic-bezier(.45,0,.15,1) forwards;
+  }
+  @keyframes gcSlide{from{top:var(--t1)}to{top:var(--t2)}}
+  .gcal-open{
+    position:absolute;left:3px;right:3px;top:var(--ot);height:var(--oh);border-radius:5px;
+    background:rgba(110,124,95,.14);border:1.5px dashed var(--sage);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--sage);font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+    opacity:0;transform:scaleY(.4);transform-origin:top center;
+    animation:gcOpen .55s var(--od,3.3s) cubic-bezier(.2,.8,.2,1) forwards;
+  }
+  @keyframes gcOpen{to{opacity:1;transform:scaleY(1)}}
+  .gcal-scan{
+    position:absolute;left:34px;right:0;top:0;height:2px;z-index:2;
+    background:linear-gradient(90deg,transparent,rgba(59,130,246,.85),transparent);
+    opacity:0;animation:gcScan 1.1s 1.0s ease-in-out;
+  }
+  @keyframes gcScan{0%{top:0;opacity:0}15%{opacity:1}85%{opacity:1}100%{top:326px;opacity:0}}
+  .gcal-foot{
+    margin-top:12px;padding:11px 12px;border-radius:11px;background:rgba(110,124,95,.12);
+    color:var(--sage);font-weight:700;font-size:12.5px;text-align:center;opacity:0;
+    animation:gcFoot .5s 3.7s forwards;
+  }
+  @keyframes gcFoot{to{opacity:1}}
+</style>
+</head>
+<body>
+
+<header><div class="wrap bar">
+  <div class="logo">Gap<b>Fix</b></div>
+  <div class="pill">★ Kuruluş teklifi · ilk 20 işletme</div>
+</div></header>
+
+<div class="wrap hero">
+  <div class="hero-copy">
+    <span class="hero-kicker">kuaförler, spalar, klinikler, wellness stüdyoları ve bağımsız uzmanlar için</span>
+    <h1><span class="hero-accent-red">Dağınık boşlukları</span> programınızda <span class="hero-accent-green">temiz, rezerve edilebilir bloklara</span> dönüştürün.</h1>
+    <p class="hero-sub">GapFix, esnek müşterilere biraz daha erken veya geç saate kaymalarını öneren mesajlar gönderir; böylece garip boşluklar temiz, rezerve edilebilir bloklara dönüşür.</p>
+    <ul class="hero-bullets">
+      <li>Randevular arasındaki garip boşlukları bulur</li>
+      <li>Esnek müşterilere daha erken veya geç saate kayma mesajı gönderir</li>
+      <li>Gerçekten rezerve edebileceğiniz daha temiz bloklar açar</li>
+    </ul>
+  </div>
+
+  <div class="demo">
+    <div class="demo-flow">
+      <div class="gcal" aria-label="Haftalık program — GapFix randevuları sıkılaştırıyor">
+        <div class="gcal-status">
+          <span class="gcal-chip warn">⚠ Parçalı hafta</span>
+          <span class="gcal-chip ok">✓ 5 blok açıldı</span>
+        </div>
+        <div class="gcal-tz">GMT+03 · Bu hafta</div>
+        <div class="gcal-head">
+          <div></div>
+          <div class="gcal-dayhead"><b>Pzt</b><span>12</span></div>
+          <div class="gcal-dayhead"><b>Sal</b><span>13</span></div>
+          <div class="gcal-dayhead"><b>Çar</b><span>14</span></div>
+          <div class="gcal-dayhead"><b>Per</b><span>15</span></div>
+          <div class="gcal-dayhead"><b>Cum</b><span>16</span></div>
+        </div>
+        <div class="gcal-body">
+          <div class="gcal-scan"></div>
+          <div class="gcal-times">
+            <span style="top:0">09</span><span style="top:40px">10</span><span style="top:80px">11</span>
+            <span style="top:120px">12</span><span style="top:160px">13</span><span style="top:200px">14</span>
+            <span style="top:240px">15</span><span style="top:280px">16</span>
+          </div>
+          <div class="gcal-col">
+            <div class="gcal-appt" style="--t1:0px;--t2:0px;--h:60px;--d:2.0s">Masaj</div>
+            <div class="gcal-appt" style="--t1:100px;--t2:70px;--h:44px;--d:2.05s">Cilt Bakımı</div>
+            <div class="gcal-appt" style="--t1:200px;--t2:124px;--h:52px;--d:2.1s">Vücut Peelingi</div>
+            <div class="gcal-open" style="--ot:186px;--oh:96px;--od:3.30s">Boş</div>
+          </div>
+          <div class="gcal-col">
+            <div class="gcal-appt" style="--t1:24px;--t2:0px;--h:64px;--d:2.06s">Tüm Vücut</div>
+            <div class="gcal-appt" style="--t1:160px;--t2:74px;--h:44px;--d:2.12s">Masaj</div>
+            <div class="gcal-open" style="--ot:128px;--oh:150px;--od:3.36s">Boş</div>
+          </div>
+          <div class="gcal-col">
+            <div class="gcal-appt" style="--t1:44px;--t2:0px;--h:40px;--d:2.1s">Cilt Bakımı</div>
+            <div class="gcal-appt" style="--t1:120px;--t2:50px;--h:52px;--d:2.16s">Vücut Peelingi</div>
+            <div class="gcal-appt" style="--t1:240px;--t2:112px;--h:44px;--d:2.22s">Masaj</div>
+            <div class="gcal-open" style="--ot:166px;--oh:110px;--od:3.42s">Boş</div>
+          </div>
+          <div class="gcal-col">
+            <div class="gcal-appt" style="--t1:0px;--t2:0px;--h:60px;--d:2.15s">Masaj</div>
+            <div class="gcal-appt" style="--t1:150px;--t2:70px;--h:78px;--d:2.22s">Vücut Bakımı</div>
+            <div class="gcal-open" style="--ot:158px;--oh:120px;--od:3.48s">Boş</div>
+          </div>
+          <div class="gcal-col">
+            <div class="gcal-appt" style="--t1:44px;--t2:0px;--h:60px;--d:2.2s">Tüm Vücut</div>
+            <div class="gcal-appt" style="--t1:188px;--t2:70px;--h:50px;--d:2.27s">Ağda</div>
+            <div class="gcal-open" style="--ot:130px;--oh:148px;--od:3.54s">Boş</div>
+          </div>
+        </div>
+        <div class="gcal-foot">✓ 5 rezerve edilebilir blok açıldı — parmağınızı bile kıpırdatmadan.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section><div class="wrap reveal">
+  <div class="band">
+    <div class="big">Takviminiz dolu görünebilir, ancak garip boşluklar sessizce <span class="serif-em">gelirinizi</span> öldürür.</div>
+    <p>Şurada 30 dakikalık bir boşluk, burada 45 dakikalık bir aralık, daha uzun hizmetleri rezerve etmenizi engelleyebilir. GapFix, esnek müşterileri yeniden düzenleyerek gününüzü daha temiz, daha sıkı ve satması daha kolay hale getirir.</p>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="section-head reveal"><span class="eyebrow">GapFix nasıl çalışır</span><h2>Kurallarınızı bir kez belirleyin. GapFix programı sizin için temizler.</h2></div>
+  <div class="steps-flow reveal">
+    <div class="step-flow">
+      <div class="step-chip">Adım 1</div>
+      <div class="step-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><rect x="8" y="11" width="24" height="20" rx="3"></rect><path d="M14 7v8M26 7v8M8 17h24"></path><circle cx="35" cy="28" r="6"></circle><path d="M39 32l4 4"></path></svg>
+      </div>
+      <h3>Tara</h3>
+      <p>GapFix, çok kısa veya kötü yerleştirilmiş garip boşluklar için programınızı tarar.</p>
+      <div class="step-arrow">→</div>
+    </div>
+    <div class="step-flow">
+      <div class="step-chip">Adım 2</div>
+      <div class="step-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><path d="M8 10h32M12 10l10 12v12h4V22l10-12"></path><circle cx="24" cy="39" r="2.5" fill="var(--sage)" stroke="none"></circle></svg>
+      </div>
+      <h3>Bul</h3>
+      <p>GapFix, gününüzü aksatmadan daha erken veya geç saate kayabilecek esnek müşterileri bulur.</p>
+      <div class="step-arrow">→</div>
+    </div>
+    <div class="step-flow">
+      <div class="step-chip">Adım 3</div>
+      <div class="step-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><rect x="14" y="6" width="14" height="32" rx="3"></rect><path d="M18 34h6M31 14h9M31 22h9M31 30h9"></path><path d="M35 10l5 4-5 4M35 18l5 4-5 4M35 26l5 4-5 4"></path></svg>
+      </div>
+      <h3>Mesaj at</h3>
+      <p>GapFix, SMS ile basit bir kaydırma talebi gönderir. Toplu mesaj yok. Tüm listenizi rahatsız etmek yok.</p>
+      <div class="step-arrow">→</div>
+    </div>
+    <div class="step-flow">
+      <div class="step-chip">Adım 4</div>
+      <div class="step-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><rect x="9" y="11" width="30" height="24" rx="3"></rect><path d="M15 7v8M33 7v8M9 17h30"></path><path d="M18 25l5 5 10-11"></path></svg>
+      </div>
+      <h3>Temizle</h3>
+      <p>Bir müşteri EVET yanıtı verdiğinde, randevu taşınır ve daha temiz, rezerve edilebilir bir blok açılır.</p>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="wrap reveal">
+  <div class="hero-offer-wrap">
+    <div class="offer hero-offer" id="offer">
+      <div class="offer-callout">GapFix ilk <span class="callout-cash">1.000 ₺</span> rezerve edilebilir zamanınızı yaratana kadar ücretsiz 💵</div>
+      <div class="price">₺600<small>/ay</small></div>
+      <div class="was">lansman sonrası ₺900/ay · yalnızca ilk 20 işletme</div>
+      <ul>
+        <li><strong>Kurulum dahil</strong></li>
+        <li>Mevcut takviminizle kurulum</li>
+        <li>İstediğiniz zaman iptal · sözleşme yok</li>
+      </ul>
+      <button class="btn cta-primary" id="openReserve" style="width:100%;justify-content:center">Kuruluş Fiyatımı Ayırt →</button>
+
+      <div id="reserveBox" style="display:none;margin-top:18px;background:#fffaf2;padding:18px;border-radius:14px;color:#221C16">
+        <form id="reserveForm">
+          <input type="text" name="name" placeholder="Adınız" required style="width:100%;margin-bottom:10px;padding:12px;border-radius:10px;border:1px solid #cdbfae;font-family:inherit;font-size:15px">
+          <input type="email" name="email" placeholder="siz@isletmeniz.com" required style="width:100%;margin-bottom:10px;padding:12px;border-radius:10px;border:1px solid #cdbfae;font-family:inherit;font-size:15px">
+          <label style="display:flex;gap:9px;align-items:flex-start;margin-bottom:14px;font-size:13.5px;line-height:1.4;color:#5A4F44">
+            <input type="checkbox" name="consent" required style="margin-top:3px">
+            <span>GapFix erken erişimi hakkında bana e-posta gönderin. Spam yok — istediğiniz zaman abonelikten çıkın.</span>
+          </label>
+          <button type="submit" style="width:100%;padding:14px;background:#C25434;color:white;border:none;border-radius:11px;font-weight:700;font-size:16px;font-family:inherit;cursor:pointer">Kuruluş fiyatımı ayırt</button>
+        </form>
+        <p id="reserveDone" style="display:none;margin-top:10px;font-weight:600;line-height:1.5">✓ Kaydınız alındı. Lansmandan önce takviminizi ayarlamak için size kişisel olarak e-posta göndereceğim.</p>
+      </div>
+
+      <div class="notify">
+        <div class="notify-sep">hazır değil misiniz?</div>
+        <p class="notify-label">E-postanızı bırakın, erken erişim açıldığında sizi bilgilendireyim — taahhüt yok.</p>
+        <form class="notify-form" id="notifyForm" novalidate>
+          <input class="notify-input" type="email" id="notifyEmail" name="email" placeholder="siz@isletmeniz.com" autocomplete="email" required>
+          <button class="notify-btn" type="submit">Beni bilgilendir</button>
+        </form>
+        <p class="notify-error" id="notifyError" hidden>Lütfen geçerli bir e-posta adresi girin.</p>
+        <p class="notify-done" id="notifyDone" hidden>✓ Listedesiniz — erken erişim açıldığında size e-posta göndereceğim.</p>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="faq-head reveal">
+    <span class="eyebrow">SSS</span>
+  </div>
+  <div class="faq reveal">
+    <details>
+      <summary>Bu yalnızca iptaller için mi?</summary>
+      <p>Hayır. GapFix esas olarak parçalı programlar içindir. Garip boşlukları azaltmak ve gerçekten rezerve edebileceğiniz daha temiz bloklar oluşturmak için esnek randevuları taşımaya yardımcı olur.</p>
+    </details>
+    <details>
+      <summary>Müşterileri iznim olmadan taşır mı?</summary>
+      <p>Hayır. Kuralları siz kontrol edersiniz. GapFix'in yalnızca taşıma önermesini mi, yoksa bir müşteri EVET yanıtı verdikten sonra taşımaları otomatik olarak onaylamasını mı istediğinizi seçebilirsiniz.</p>
+    </details>
+    <details>
+      <summary>Müşterilerimi rahatsız eder mi?</summary>
+      <p>Hayır. GapFix yalnızca esnek olarak işaretlenmiş veya program kaydırmaya uygun müşterilere mesaj gönderir. Tüm müşteri listenize toplu mesaj atmaz.</p>
+    </details>
+    <details>
+      <summary>Bu bir bekleme listesinden nasıl farklı?</summary>
+      <p>Bekleme listesi boş yerleri doldurur. GapFix, mevcut esnek müşterileri taşıyarak programınızın şeklini iyileştirir; böylece gününüzde daha az garip boşluk olur.</p>
+    </details>
+    <details>
+      <summary>‘Yalnızca ilk 1.000 ₺’nizi yarattıktan sonra ödeyin’ ne demek?</summary>
+      <p>GapFix, en az 1.000 ₺ değerinde rezerve edilebilir zamana eşit, yeterli kurtarılmış müsaitlik yaratmanıza yardımcı olana kadar ödeme yapmazsınız.</p>
+    </details>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <div class="logo">Gap<b>Fix</b></div>
+  <div>GapFix — Dağınık boşlukları temiz, rezerve edilebilir bloklara dönüştürün. · © 2026</div>
+</div></footer>
+
+<div class="dm-overlay" id="dmOverlay" role="dialog" aria-modal="true" aria-label="GapFix interaktif demo">
+  <div class="dm-panel">
+    <div class="dm-head">
+      <div>
+        <div class="who">Gap<b>Fix</b> · interaktif demo</div>
+        <div class="sub" id="dmStatus">Takviminiz izleniyor</div>
+      </div>
+      <button class="dm-close" id="dmClose" type="button" aria-label="Demoyu kapat">×</button>
+    </div>
+
+    <div class="dm-body">
+      <div class="dm-cal" id="dmCal" data-state="messy">
+        <div class="dm-cal-title">Bugünün Takvimi</div>
+        <div class="dm-cal-sub">Perşembe · canlı program</div>
+        <div class="dm-slots">
+          <div class="dm-slot">
+            <div class="t">10:00</div><div class="s">Masaj · 60 dk</div>
+            <span class="dm-badge ok">✓ Rezerve</span>
+          </div>
+          <div class="dm-slot is-gap" data-gap>
+            <div class="t">11:30</div><div class="s">Garip 30 dk boşluk</div>
+            <span class="dm-badge gap">Garip boşluk</span>
+          </div>
+          <div class="dm-slot" id="dmFacial">
+            <div class="t" id="dmFacialTime">12:00</div><div class="s" id="dmFacialSvc">Cilt Bakımı · 45 dk</div>
+            <span class="dm-badge ok" id="dmFacialBadge">✓ Rezerve</span>
+          </div>
+          <div class="dm-slot is-gap" data-gap>
+            <div class="t">13:30</div><div class="s">Garip 45 dk boşluk</div>
+            <span class="dm-badge gap">Garip boşluk</span>
+          </div>
+          <div class="dm-slot clean-open">
+            <div class="t">12:45 → 14:15</div><div class="s">Temiz 90 dakikalık aralık</div>
+            <span class="dm-badge move">✓ Artık rezerve edilebilir</span>
+          </div>
+          <div class="dm-slot">
+            <div class="t">14:15</div><div class="s">Ağda · 30 dk</div>
+            <span class="dm-badge ok">✓ Rezerve</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="dm-console">
+        <div class="dm-thread" id="dmThread"></div>
+        <div class="dm-recovered" id="dmRecovered">
+          <span class="lab">Kurtarılan müsaitlik</span>
+          <span class="val" id="dmVal">0 dk</span>
+        </div>
+        <div class="dm-cta" id="dmCta"><button type="button" id="dmCtaBtn">Kuruluş fiyatınızı ayırt →</button></div>
+      </div>
+    </div>
+
+    <div class="dm-foot">
+      <div class="dm-steps" id="dmDots">
+        <span class="dm-steplabel" id="dmStepLabel">Canlı program</span>
+      </div>
+      <div class="dm-ctrls">
+        <button class="dm-btn icon" id="dmPrev" type="button" aria-label="Önceki adım">‹</button>
+        <button class="dm-btn primary" id="dmPlay" type="button">▶ Oynat</button>
+        <button class="dm-btn icon" id="dmNext" type="button" aria-label="Sonraki adım">›</button>
+        <button class="dm-btn" id="dmRestart" type="button" title="Yeniden başlat">↺</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  console.log('[GapFix] Script initialized');
+  const revealElements = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in');
+        io.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.15 });
+  revealElements.forEach((el) => io.observe(el));
+
+  const demoFlow = document.querySelector('.demo-flow');
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (demoFlow && !prefersReducedMotion) {
+    setInterval(() => {
+      const c = demoFlow.innerHTML;
+      demoFlow.innerHTML = '';
+      void demoFlow.offsetWidth;
+      demoFlow.innerHTML = c;
+    }, 7600);
+  }
+
+  const openBtn = document.getElementById('openReserve');
+  const box = document.getElementById('reserveBox');
+  if (openBtn && box) {
+    openBtn.addEventListener('click', () => {
+      box.style.display = 'block';
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+
+  const reserveForm = document.getElementById('reserveForm');
+  if (reserveForm) {
+    reserveForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = new FormData(reserveForm);
+      const name = data.get('name');
+      const email = data.get('email');
+      const consent = data.get('consent');
+      if (!name || !email || !consent) {
+        alert('Lütfen tüm alanları doldurun');
+        return;
+      }
+      try {
+        const params = new URLSearchParams(window.location.search);
+        await fetch('https://formspree.io/f/xkoawoya', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            product: 'gapfix',
+            name,
+            email,
+            consent: true,
+            source: 'reserve',
+            utm_source: params.get('utm_source'),
+            utm_campaign: params.get('utm_campaign'),
+            utm_content: params.get('utm_content')
+          })
+        });
+      } catch (err) {
+        console.warn(err);
+      }
+      reserveForm.style.display = 'none';
+      document.getElementById('reserveDone').style.display = 'block';
+    });
+  }
+
+  const notifyForm = document.getElementById('notifyForm');
+  if (notifyForm) {
+    const emailEl = document.getElementById('notifyEmail');
+    const errEl = document.getElementById('notifyError');
+    const doneEl = document.getElementById('notifyDone');
+    notifyForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = emailEl.value.trim();
+      const valid = email.includes('@') && email.includes('.');
+      if (!valid) {
+        errEl.hidden = false;
+        emailEl.focus();
+        return;
+      }
+      errEl.hidden = true;
+      try {
+        const params = new URLSearchParams(window.location.search);
+        await fetch('https://formspree.io/f/xpqeaqbn', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            product: 'gapfix',
+            email,
+            source: 'notify',
+            utm_source: params.get('utm_source'),
+            utm_campaign: params.get('utm_campaign'),
+            utm_content: params.get('utm_content')
+          })
+        });
+      } catch (err) {
+        console.warn('[GapFix] notify post failed:', err);
+      }
+      notifyForm.hidden = true;
+      doneEl.hidden = false;
+    });
+  }
+
+  (function () {
+    const overlay = document.getElementById('dmOverlay');
+    if (!overlay) return;
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const thread = document.getElementById('dmThread');
+    const cal = document.getElementById('dmCal');
+    const statusEl = document.getElementById('dmStatus');
+    const stepLabel = document.getElementById('dmStepLabel');
+    const fTime = document.getElementById('dmFacialTime');
+    const fSvc = document.getElementById('dmFacialSvc');
+    const fBadge = document.getElementById('dmFacialBadge');
+    const facial = document.getElementById('dmFacial');
+    const dots = document.getElementById('dmDots');
+    const valEl = document.getElementById('dmVal');
+    const recoveredEl = document.getElementById('dmRecovered');
+    const cta = document.getElementById('dmCta');
+    const prevBtn = document.getElementById('dmPrev');
+    const nextBtn = document.getElementById('dmNext');
+    const playBtn = document.getElementById('dmPlay');
+    const restartBtn = document.getElementById('dmRestart');
+
+    const messages = {
+      scan: { c: 'sys', t: 'Bugünün programı garip boşluklar için taranıyor…' },
+      found1: { c: 'sys', t: '2 garip boşluk bulundu — bir 30 dk ve bir 45 dk.' },
+      found2: { c: 'sys', t: 'Jess (12:00 cilt bakımı) esnek olarak işaretli ve daha erken saate kayabilir.' },
+      text: { c: 'out', lbl: 'Program kaydırma talebi', t: 'Merhaba Jess, bugünkü 12:00 cilt bakımı randevunu 11:30’a almaya açık mısın? Onaylamak için EVET yaz.' },
+      reply: { c: 'in', t: 'EVET, uygun 🙂' },
+      booked: { c: 'booked', t: '✓ Program temizlendi · 90 dakikalık blok açıldı' }
+    };
+
+    const steps = [
+      { label: 'Canlı program', status: 'Takviminiz izleniyor', cal: 'messy', flexible: false, facialTime: '12:00', facialSvc: 'Cilt Bakımı · 45 dk', badge: ['ok', '✓ Rezerve'], thread: [], recovered: 0 },
+      { label: 'Tara', status: 'Programınız taranıyor…', cal: 'scanning', flexible: false, facialTime: '12:00', facialSvc: 'Cilt Bakımı · 45 dk', badge: ['ok', '✓ Rezerve'], thread: [messages.scan], recovered: 0 },
+      { label: 'Bul', status: '2 garip boşluk bulundu', cal: 'found', flexible: true, facialTime: '12:00', facialSvc: 'Cilt Bakımı · 45 dk', badge: ['flex', 'Esnek müşteri'], thread: [messages.scan, messages.found1, messages.found2], recovered: 0 },
+      { label: 'Mesaj at', status: 'Jess’e mesaj gönderiliyor…', cal: 'found', flexible: true, facialTime: '12:00', facialSvc: 'Cilt Bakımı · 45 dk', badge: ['flex', 'Esnek müşteri'], thread: [messages.scan, messages.found1, messages.found2, messages.text], recovered: 0 },
+      { label: 'Yanıt', status: 'Jess yanıtladı', cal: 'found', flexible: true, facialTime: '12:00', facialSvc: 'Cilt Bakımı · 45 dk', badge: ['flex', 'Esnek müşteri'], thread: [messages.scan, messages.found1, messages.found2, messages.text, messages.reply], recovered: 0 },
+      { label: 'Temizle', status: '90 dakikalık blok açıldı', cal: 'clean', flexible: false, facialTime: '11:30', facialSvc: 'Cilt Bakımı · erkene alındı', badge: ['move', '✓ Taşındı'], thread: [messages.scan, messages.found1, messages.found2, messages.text, messages.reply, messages.booked], recovered: 90 }
+    ];
+
+    const dwell = [1100, 1500, 2100, 2600, 1500, 2000];
+    const dotEls = [];
+    let cur = 0;
+    let playing = false;
+    let timer = null;
+
+    steps.forEach((s, i) => {
+      const d = document.createElement('span');
+      d.className = 'dm-dot';
+      d.title = s.label;
+      d.setAttribute('role', 'button');
+      d.addEventListener('click', () => {
+        stop();
+        go(i);
+      });
+      dots.insertBefore(d, stepLabel);
+      dotEls.push(d);
+    });
+
+    function animateVal(to) {
+      if (reduce) {
+        valEl.textContent = to + ' dk';
+        return;
+      }
+      const from = parseInt(valEl.textContent, 10) || 0;
+      if (from === to) {
+        valEl.textContent = to + ' dk';
+        return;
+      }
+      const start = performance.now();
+      const duration = 500;
+      function tick(now) {
+        const p = Math.min((now - start) / duration, 1);
+        const v = Math.round(from + (to - from) * p);
+        valEl.textContent = v + ' dk';
+        if (p < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    function renderThread(items) {
+      thread.innerHTML = '';
+      items.forEach((m) => {
+        const div = document.createElement('div');
+        div.className = 'dm-msg ' + m.c;
+        if (m.lbl) {
+          const lbl = document.createElement('span');
+          lbl.className = 'lbl';
+          lbl.textContent = m.lbl;
+          div.appendChild(lbl);
+        }
+        div.appendChild(document.createTextNode(m.t));
+        thread.appendChild(div);
+      });
+      thread.scrollTop = thread.scrollHeight;
+    }
+
+    function go(i) {
+      cur = Math.max(0, Math.min(steps.length - 1, i));
+      const s = steps[cur];
+      cal.setAttribute('data-state', s.cal);
+      statusEl.textContent = s.status;
+      stepLabel.textContent = s.label;
+      fTime.textContent = s.facialTime;
+      fSvc.textContent = s.facialSvc;
+      fBadge.className = 'dm-badge ' + s.badge[0];
+      fBadge.textContent = s.badge[1];
+      facial.classList.toggle('flexible', !!s.flexible);
+      facial.classList.toggle('moved', s.cal === 'clean');
+      renderThread(s.thread);
+      animateVal(s.recovered);
+      recoveredEl.classList.toggle('live', s.recovered > 0);
+      cta.classList.toggle('show', cur === steps.length - 1);
+      dotEls.forEach((d, idx) => {
+        d.classList.toggle('active', idx === cur);
+        d.classList.toggle('done', idx < cur);
+      });
+      prevBtn.disabled = cur === 0;
+      nextBtn.disabled = cur === steps.length - 1;
+      playBtn.textContent = playing ? '❚❚ Duraklat' : '▶ Oynat';
+    }
+
+    function stepNext() {
+      if (cur >= steps.length - 1) {
+        stop();
+        return;
+      }
+      go(cur + 1);
+      if (playing) timer = setTimeout(stepNext, dwell[cur] || 1600);
+    }
+
+    function play() {
+      if (playing) return;
+      playing = true;
+      playBtn.textContent = '❚❚ Duraklat';
+      timer = setTimeout(stepNext, dwell[cur] || 1600);
+    }
+
+    function stop() {
+      playing = false;
+      clearTimeout(timer);
+      playBtn.textContent = '▶ Oynat';
+    }
+
+    function restart() {
+      stop();
+      go(0);
+    }
+
+    function openDemo() {
+      overlay.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      restart();
+      if (!reduce) play();
+    }
+
+    function closeDemo() {
+      overlay.classList.remove('open');
+      document.body.style.overflow = '';
+      stop();
+    }
+
+    document.querySelectorAll('.demo, .dm-launch').forEach((el) => {
+      el.addEventListener('click', openDemo);
+    });
+    document.getElementById('dmClose').addEventListener('click', closeDemo);
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) closeDemo();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (!overlay.classList.contains('open')) return;
+      if (e.key === 'Escape') closeDemo();
+      if (e.key === 'ArrowRight') {
+        stop();
+        go(cur + 1);
+      }
+      if (e.key === 'ArrowLeft') {
+        stop();
+        go(cur - 1);
+      }
+    });
+
+    prevBtn.addEventListener('click', () => {
+      stop();
+      go(cur - 1);
+    });
+    nextBtn.addEventListener('click', () => {
+      stop();
+      go(cur + 1);
+    });
+    playBtn.addEventListener('click', () => {
+      if (playing) stop();
+      else play();
+    });
+    restartBtn.addEventListener('click', restart);
+    document.getElementById('dmCtaBtn').addEventListener('click', () => {
+      closeDemo();
+      if (openBtn) openBtn.click();
+    });
+
+    go(0);
+  })();
+</script>
+</body>
+</html>
